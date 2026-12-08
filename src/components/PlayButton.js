@@ -24,7 +24,8 @@ export default function PlayButton({ onPress, accessibilityLabel }) {
 const styles = StyleSheet.create({
   button: {
     minWidth: metrics.playButtonMinWidth,
-    height: metrics.playButtonHeight,
+    minHeight: 44,
+    paddingVertical: 8,
     paddingHorizontal: 18,
     borderRadius: metrics.playButtonHeight / 2,
     alignItems: 'center',

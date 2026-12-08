@@ -165,7 +165,7 @@ function QuizRound({ requestedQuizId, isTimed, isGuest }) {
     <ScreenContainer scrollable={false} padded={false}>
       <View style={styles.header}>
         <Pressable onPress={confirmExit} disabled={isSubmittingAttempt} accessibilityRole="button" accessibilityLabel={t("Sair do quiz")} style={styles.close}><Text style={styles.closeLabel}>×</Text></Pressable>
-        <View style={styles.heading}><Text style={styles.eyebrow}>{quiz.categoryLabel}</Text><Text style={styles.counter}>{t("Pergunta")} {questionIndex + 1} {t("de")} {total}</Text></View>
+        <View style={styles.heading}><Text style={styles.eyebrow} numberOfLines={1}>{isGuest ? quiz.title : quiz.categoryLabel}</Text><Text style={styles.counter}>{t("Pergunta")} {questionIndex + 1} {t("de")} {total}</Text></View>
         {isTimed ? <View style={[styles.timer, secondsLeft <= 5 && styles.timerWarning]} accessibilityLabel={t('secondsRemaining', { count: secondsLeft })}>
           <Text style={styles.timerNumber}>{secondsLeft}</Text><Text style={styles.timerUnit}>{t("seg")}</Text>
         </View> : <Text style={styles.untimed}>{t("Sem tempo")}</Text>}
@@ -173,7 +173,7 @@ function QuizRound({ requestedQuizId, isTimed, isGuest }) {
       <View style={{ marginHorizontal: metrics.homePaddingX }}><AnimatedProgress value={(questionIndex + 1) / total} label={t('Progresso da partida')} height={5} /></View>
       <ScrollView ref={scrollRef} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <AnimatedEntrance key={question.id}>
-        {questionIndex === 0 ? <QuizCover quiz={quiz} height={150} /> : null}
+        {questionIndex === 0 && !isGuest ? <QuizCover quiz={quiz} height={150} /> : null}
         {!isGuest && question.contentLanguage !== locale ? <Text style={styles.hint}>{t('contentFallback')}</Text> : null}
         <QuestionImage key={`${question.id}-${question.imageUrl}`} uri={question.imageUrl} description={question.imageAltText} />
         <Text style={styles.question} accessibilityRole="header">{question.text}</Text>

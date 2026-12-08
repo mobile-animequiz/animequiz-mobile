@@ -1,10 +1,13 @@
 import { ActivityIndicator, Pressable, StyleSheet, Text } from 'react-native';
 
 import { colors, metrics, textStyles } from '../styles/theme';
+import { useAccount } from '../contexts/AccountContext';
 
 // Full-width pill button on the dark fill ("Log in", "Send link", "Create Account").
-export default function AppButton({ title, onPress, isLoading = false, disabled = false }) {
+export default function AppButton({ title, onPress, isLoading = false, disabled = false, primary = false }) {
+  const { colors: personal } = useAccount();
   const isDisabled = disabled || isLoading;
+  const labelColor = primary ? personal.textOnLight : colors.textPrimary;
 
   return (
     <Pressable
@@ -15,14 +18,15 @@ export default function AppButton({ title, onPress, isLoading = false, disabled 
       accessibilityState={{ disabled: isDisabled, busy: isLoading }}
       style={({ pressed }) => [
         styles.button,
+        primary && { backgroundColor: personal.accent },
         pressed && styles.pressed,
         disabled && styles.disabled,
       ]}
     >
       {isLoading ? (
-        <ActivityIndicator color={colors.textPrimary} />
+        <ActivityIndicator color={labelColor} />
       ) : (
-        <Text style={styles.label}>{title}</Text>
+        <Text style={[styles.label, { color: labelColor }]}>{title}</Text>
       )}
     </Pressable>
   );

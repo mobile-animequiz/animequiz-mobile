@@ -1,6 +1,6 @@
 import useI18n from '../hooks/useI18n';
 import { t } from '../i18n/runtime';
-import { ActivityIndicator, FlatList, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 
 import CategoryChips from '../components/CategoryChips';
@@ -49,29 +49,23 @@ export default function HomeScreen() {
         </View>
 
         <View style={styles.actions}>
-          <AppButton title={t('myFavorites')} onPress={() => router.push('/favorites')} />
-          {isGuest ? <AppButton title={t('guestHistory')} onPress={() => router.push('/history')} /> : null}
+          <HomeShortcut icon="♡" label={t('myFavorites')} onPress={() => router.push('/favorites')} />
+          {isGuest ? <HomeShortcut icon="↺" label={t('guestHistory')} onPress={() => router.push('/history')} /> : null}
         </View>
-        <Text style={[textStyles.caption, { marginTop: 12 }]}>{t(isGuest ? 'guestQuestionLanguage' : 'questionLanguage')}</Text>
-        <View style={styles.challenge}>
+        {!isGuest ? <Text style={styles.languageNote}>{t('questionLanguage')}</Text> : null}
+        {!isGuest ? <View style={styles.challenge}>
           <View style={{ flex: 1, gap: 4 }}><Text style={textStyles.body}>{t("Desafio com tempo")}</Text><Text style={styles.challengeHint}>{t("Ao zerar, a pergunta fica sem resposta.")}</Text></View>
           <Text style={textStyles.caption}>{t('difficultyTimes')}</Text>
-        </View>
+        </View> : null}
       </AnimatedEntrance>
 
       <View style={styles.section}>
-        <SectionHeader title={t("Categorias")} />
+        <SectionHeader title={t('Quizzes')} hint={t('availableCount', { count: quizzes.length })} />
         <View style={styles.chips}>
           <CategoryChips categories={categories} selectedId={selectedCategoryId} onSelect={selectCategory} />
         </View>
       </View>
 
-      <View style={styles.section}>
-        <SectionHeader
-          title={t("Quizzes")}
-          hint={t('availableCount', { count: quizzes.length })}
-        />
-      </View>
     </View>
   );
 
@@ -105,8 +99,22 @@ function Separator() {
   return <View style={styles.separator} />;
 }
 
+function HomeShortcut({ label, icon, onPress }) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => [styles.shortcut, pressed && styles.pressed]}>
+      <Text style={styles.shortcutIcon} accessible={false}>{icon}</Text>
+      <Text style={styles.shortcutLabel}>{label}</Text>
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
-  actions: { gap: 8, marginTop: 16 },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 13 },
+  shortcut: { flexGrow: 1, minHeight: 46, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 11, borderRadius: 13, borderColor: colors.surfaceBorder, borderWidth: 1 },
+  shortcutIcon: { color: '#BBC6FF', fontSize: 20, fontWeight: '700' },
+  shortcutLabel: { ...textStyles.button, flexShrink: 1, fontSize: 14 },
+  pressed: { opacity: 0.7 },
+  languageNote: { ...textStyles.caption, marginTop: 12 },
   challenge: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 20 },
   challengeHint: { ...textStyles.caption, fontSize: 14 },
   listContent: {
@@ -120,7 +128,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: metrics.homePaddingX,
   },
   statusCard: {
-    marginTop: metrics.homeSectionGap,
+    marginTop: 16,
   },
   section: {
     marginTop: metrics.homeSectionGap,
