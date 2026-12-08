@@ -6,14 +6,14 @@ import { avatarSource } from '../utils/avatarSource';
 import { getDisplayName } from '../utils/displayName';
 import useI18n from '../hooks/useI18n';
 export default function AccountAvatar({ size = 64 }) {
-  const { token, user } = useAuth();
+  const { token, user, isGuest } = useAuth();
   const { settings, colors } = useAccount();
   const { t } = useI18n();
   const [failed, setFailed] = useState(null);
   const [loaded, setLoaded] = useState(null);
   const [retry, setRetry] = useState(0);
   const key = `${user?.id}:${settings.avatarVersion}:${token}:${retry}`;
-  const name = getDisplayName(user, settings) || '?';
+  const name = getDisplayName(user, settings) || (isGuest ? t('guestName') : '?');
   return <Pressable disabled={!settings.hasAvatar || failed !== key} onPress={() => setRetry(value => value + 1)} accessibilityRole={failed === key ? 'button' : 'image'}
     accessibilityLabel={t(failed === key ? 'retryPhoto' : 'Avatar do jogador')}
     style={{ width: size, height: size, borderRadius: size / 2, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', backgroundColor: colors.fieldFill, borderWidth: 2, borderColor: colors.accent }}>

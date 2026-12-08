@@ -1,8 +1,8 @@
 import { apiGet } from './apiClient';
 
 /** Returns the authenticated player. The backend contract defines GET /users/me. */
-export async function getCurrentUser() {
-  const response = await apiGet('users/me');
+export async function getCurrentUser(options) {
+  const response = await apiGet('users/me', options);
   return unwrapResource(response);
 }
 

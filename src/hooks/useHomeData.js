@@ -6,6 +6,8 @@ import { useCallback, useMemo, useState } from 'react';
 
 import useRemoteResource from './useRemoteResource';
 import { useAuth } from '../contexts/AuthContext';
+import { useGuest } from '../contexts/GuestContext';
+import { guestCatalog } from '../data/guestQuizzes';
 import { getLevelProgress } from '../utils/progress';
 import { ALL_CATEGORIES_ID } from '../utils/mockData';
 import { getQuizCatalog } from '../services/quizService';
@@ -35,7 +37,8 @@ function normalizePlayer(user, profileResource) {
 }
 
 export default function useHomeData() {
-  const { user } = useAuth();
+  const { user, isGuest } = useAuth();
+  const { stats } = useGuest();
   const { settings } = useAccount();
   const { locale } = useI18n();
 
@@ -43,9 +46,9 @@ export default function useHomeData() {
   const loadCatalog = useCallback(() => getQuizCatalog(locale), [locale]);
   const userId = user?.id;
   const loadProfile = useCallback(() => userId ? getProfileByUserId(userId) : Promise.resolve(null), [userId]);
-  const catalog = useRemoteResource('catalog:' + locale, loadCatalog);
-  const playerData = useRemoteResource('player:' + user?.id, loadProfile);
-  const quizzes = useMemo(() => catalog.data ?? [], [catalog.data]);
+  const catalog = useRemoteResource('catalog:' + locale, loadCatalog, !isGuest);
+  const playerData = useRemoteResource('player:' + user?.id, loadProfile, !isGuest);
+  const quizzes = useMemo(() => isGuest ? guestCatalog : (catalog.data ?? []), [isGuest, catalog.data]);
   const allLabel = t('Todos');
   const categories = useMemo(() => {
     const unique = new Map();
@@ -53,7 +56,7 @@ export default function useHomeData() {
     return [{ id: ALL_CATEGORIES_ID, label: allLabel }, ...unique.values()];
   }, [quizzes, allLabel]);
   const filtered = selectedCategoryId === ALL_CATEGORIES_ID ? quizzes : quizzes.filter((quiz) => quiz.categoryId === selectedCategoryId);
-  return { player: { ...normalizePlayer(user, playerData.data), name: getDisplayName(user, settings) || t('Jogador') }, categories, selectedCategoryId, selectCategory: setSelectedCategoryId,
+  return { player: { ...normalizePlayer(user, isGuest ? stats : playerData.data), name: getDisplayName(user, settings) || t(isGuest ? 'guestName' : 'Jogador') }, categories, selectedCategoryId, selectCategory: setSelectedCategoryId,
     quizzes: filtered, loadError: catalog.error || playerData.error, isLoadingQuizzes: catalog.loading, isRefreshing: playerData.loading,
     refreshPlayer: playerData.refresh, refreshQuizzes: catalog.refresh };
 }

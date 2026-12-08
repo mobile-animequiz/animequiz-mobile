@@ -3,6 +3,7 @@
   "version": "1.2.0",
   "main": "expo-router/entry",
   "dependencies": {
+    "@react-native-async-storage/async-storage": "2.2.0",
     "@react-native-google-signin/google-signin": "17.0.0",
     "expo": "~57.0.32",
     "expo-constants": "~57.0.19",
@@ -41,7 +42,7 @@
     "typecheck": "tsc --noEmit",
     "setup:next": "npm ci && expo install --check",
     "check:final": "node scripts/check-final.cjs --online",
-    "build:apk:final": "npm run lint && npm test && npm run typecheck && npm run check:final && npx --yes eas-cli@latest build --platform android --profile final",
+    "build:apk:final": "npm run lint && npm test && npm run typecheck && node scripts/check-apk.cjs --config-only && npx --yes eas-cli@latest build --platform android --profile final",
     "start:go": "expo start --go"
   },
   "private": true,

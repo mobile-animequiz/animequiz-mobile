@@ -12,7 +12,7 @@ import useSplashAnimation from '../hooks/useSplashAnimation';
 // (replace, so "back" never returns to the splash).
 export default function SplashScreen() {
   const router = useRouter();
-  const { isReady, isAuthenticated } = useAuth();
+  const { isReady, isAuthenticated, isGuest } = useAuth();
   const [animationFinished, setAnimationFinished] = useState(false);
   const { opacity, scale } = useSplashAnimation({
     onFinish: () => setAnimationFinished(true),
@@ -20,9 +20,9 @@ export default function SplashScreen() {
 
   useEffect(() => {
     if (animationFinished && isReady) {
-      router.replace(isAuthenticated ? '/home' : '/welcome');
+      router.replace(isAuthenticated || isGuest ? '/home' : '/welcome');
     }
-  }, [animationFinished, isReady, isAuthenticated, router]);
+  }, [animationFinished, isReady, isAuthenticated, isGuest, router]);
   const animatedStyle = { opacity, transform: [{ scale }] };
 
   return (

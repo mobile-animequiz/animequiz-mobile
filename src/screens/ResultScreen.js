@@ -6,16 +6,19 @@ import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 
 import ScreenContainer from '../components/ScreenContainer';
 import AnimatedEntrance from '../components/AnimatedEntrance';
+import { useAuth } from '../contexts/AuthContext';
+import { useGuest } from '../contexts/GuestContext';
 import { colors, metrics, textStyles } from '../styles/theme';
 
-// The result is the validated response returned by POST /quizzes/{quizId}/attempts.
-// Never calculate correctness or points on the device.
 export default function ResultScreen() {
   useI18n();
   const router = useRouter();
-  const { result: resultParam } = useLocalSearchParams();
+  const { result: resultParam, attemptId } = useLocalSearchParams();
+  const { isGuest } = useAuth();
+  const { history } = useGuest();
 
   const result = useMemo(() => {
+    if (isGuest) return history.find((attempt) => attempt.attemptId === attemptId) ?? null;
     try {
       const parsed = JSON.parse(Array.isArray(resultParam) ? resultParam[0] : resultParam || '');
       if (
@@ -32,7 +35,7 @@ export default function ResultScreen() {
       // Missing or invalid navigation data does not turn into a fictitious result.
     }
     return null;
-  }, [resultParam]);
+  }, [isGuest, history, attemptId, resultParam]);
 
   const goHome = useCallback(() => {
     router.replace('/home');
@@ -64,7 +67,7 @@ export default function ResultScreen() {
               <Text style={textStyles.caption}>
                 {result.answeredQuestions} {result.answeredQuestions === 1 ? t("questão respondida") : t("questões respondidas")}
               </Text>
-              <Text style={styles.verified}>{t("Pontuação calculada e registrada pela API")}</Text>
+              <Text style={styles.verified}>{t(isGuest ? 'guestResultSaved' : 'Pontuação calculada e registrada pela API')}</Text>
             </>
           ) : (
             <Text style={textStyles.body}> {t("Não foi possível recuperar o resultado desta tentativa.")} </Text>

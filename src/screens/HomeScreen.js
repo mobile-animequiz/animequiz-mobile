@@ -11,14 +11,15 @@ import SectionHeader from '../components/SectionHeader';
 import StatusCard from '../components/StatusCard';
 import AppButton from '../components/AppButton';
 import AnimatedEntrance from '../components/AnimatedEntrance';
+import { useAuth } from '../contexts/AuthContext';
 import useHomeData from '../hooks/useHomeData';
 import { colors, metrics, textStyles } from '../styles/theme';
 
 // Home / dashboard: greeting, player status, category filter and quiz list.
-// Catalog and player statistics come from the production API.
 export default function HomeScreen() {
   useI18n();
   const router = useRouter();
+  const { isGuest, enterGuest } = useAuth();
 
   const timed = true;
   const { player, categories, selectedCategoryId, selectCategory, quizzes, loadError, isLoadingQuizzes, refreshPlayer, refreshQuizzes } = useHomeData();
@@ -28,19 +29,30 @@ export default function HomeScreen() {
     router.push({ pathname: '/quiz', params: { quizId: quiz.id, timed: String(timed) } });
   }
 
+  async function switchToGuest() {
+    try { await enterGuest(); router.replace('/'); }
+    catch { router.push('/profile'); }
+  }
+
   const header = (
     <View style={styles.header}>
       <AnimatedEntrance style={styles.padded}>
         <HomeHeader name={player.name} />
         {loadError ? (
-          <Text onPress={() => { refreshPlayer(); refreshQuizzes(); }} style={styles.loadError}>{t("Não foi possível carregar os dados. Toque para tentar novamente.")}</Text>
+          <View style={styles.actions}>
+            <Text onPress={() => { refreshPlayer(); refreshQuizzes(); }} style={styles.loadError}>{t("Não foi possível carregar os dados. Toque para tentar novamente.")}</Text>
+            <AppButton title={t('guestPlay')} onPress={switchToGuest} />
+          </View>
         ) : null}
         <View style={styles.statusCard}>
           <StatusCard player={player} />
         </View>
 
-        <View style={{ marginTop: 16 }}><AppButton title={t('myFavorites')} onPress={() => router.push('/favorites')} /></View>
-        <Text style={[textStyles.caption, { marginTop: 12 }]}>{t('questionLanguage')}</Text>
+        <View style={styles.actions}>
+          <AppButton title={t('myFavorites')} onPress={() => router.push('/favorites')} />
+          {isGuest ? <AppButton title={t('guestHistory')} onPress={() => router.push('/history')} /> : null}
+        </View>
+        <Text style={[textStyles.caption, { marginTop: 12 }]}>{t(isGuest ? 'guestQuestionLanguage' : 'questionLanguage')}</Text>
         <View style={styles.challenge}>
           <View style={{ flex: 1, gap: 4 }}><Text style={textStyles.body}>{t("Desafio com tempo")}</Text><Text style={styles.challengeHint}>{t("Ao zerar, a pergunta fica sem resposta.")}</Text></View>
           <Text style={textStyles.caption}>{t('difficultyTimes')}</Text>
@@ -94,6 +106,7 @@ function Separator() {
 }
 
 const styles = StyleSheet.create({
+  actions: { gap: 8, marginTop: 16 },
   challenge: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 20 },
   challengeHint: { ...textStyles.caption, fontSize: 14 },
   listContent: {

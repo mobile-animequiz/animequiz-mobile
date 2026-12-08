@@ -11,6 +11,9 @@ import QuizCover from '../components/QuizCover';
 import QuestionImage from '../components/QuestionImage';
 import ScreenContainer from '../components/ScreenContainer';
 import { useAccount } from '../contexts/AccountContext';
+import { useAuth } from '../contexts/AuthContext';
+import { useGuest } from '../contexts/GuestContext';
+import { getGuestRound, gradeGuestRound } from '../data/guestQuizzes';
 import { colors, metrics, textStyles } from '../styles/theme';
 import { getQuizById, getQuizQuestions } from '../services/quizService';
 import { submitQuizAttempt } from '../services/attemptService';
@@ -20,14 +23,16 @@ const TILES = [{ color: '#A9344D', shape: '\u25B2' }, { color: '#2051A1', shape:
 
 export default function QuizScreen() {
   const { quizId } = useLocalSearchParams();
+  const { isGuest } = useAuth();
 
   const requestedQuizId = Array.isArray(quizId) ? quizId[0] : quizId;
   const isTimed = true;
-  return <QuizRound key={requestedQuizId + ':' + isTimed} requestedQuizId={requestedQuizId} isTimed={isTimed} />;
+  return <QuizRound key={`${requestedQuizId}:${isGuest}`} requestedQuizId={requestedQuizId} isTimed={isTimed} isGuest={isGuest} />;
 }
-function QuizRound({ requestedQuizId, isTimed }) {
+function QuizRound({ requestedQuizId, isTimed, isGuest }) {
   const { locale } = useI18n();
   const router = useRouter();
+  const { recordAttempt } = useGuest();
   const scrollRef = useRef(null);
   const submittingRef = useRef(false);
   const lockedRef = useRef(false);
@@ -48,9 +53,10 @@ function QuizRound({ requestedQuizId, isTimed }) {
     if (!quiz || !questions.length) throw new Error(t('Este quiz ainda não possui perguntas disponíveis.'));
     return { quiz, questions };
   }, [requestedQuizId, locale]);
-  const remote = useRemoteResource(requestedQuizId + ":" + locale, load);
-  const quiz = remote.data?.quiz;
-  const questions = remote.data?.questions ?? [];
+  const remote = useRemoteResource(requestedQuizId + ':' + locale, load, !isGuest);
+  const round = isGuest ? getGuestRound(requestedQuizId) : remote.data;
+  const quiz = round?.quiz;
+  const questions = round?.questions ?? [];
   const isLoadingQuiz = remote.loading;
   const quizError = remote.error;
   const question = questions[questionIndex];
@@ -119,7 +125,7 @@ function QuizRound({ requestedQuizId, isTimed }) {
       scrollRef.current?.scrollTo({ y: 0, animated: false });
       return;
     }
-    if (!submittedAnswers.length) {
+    if (!isGuest && !submittedAnswers.length) {
       Alert.alert(t("Nenhuma resposta enviada"), t("O tempo acabou em todas as perguntas. Esta partida não gerou pontuação no servidor."), [
         { text: t("Voltar ao início"), onPress: () => router.replace('/home') }, { text: t("Recomeçar"), onPress: restart },
       ]);
@@ -128,11 +134,17 @@ function QuizRound({ requestedQuizId, isTimed }) {
     submittingRef.current = true;
     setIsSubmittingAttempt(true);
     try {
-      const result = await submitQuizAttempt(quiz.id, submittedAnswers, attemptKeyRef.current);
-      // Localize display metadata only; all grading numbers remain the server response.
-      router.replace({ pathname: '/result', params: { result: JSON.stringify({ ...result, quizTitle: quiz.title }) } });
+      if (isGuest) {
+        const result = gradeGuestRound(quiz.id, submittedAnswers, attemptKeyRef.current);
+        await recordAttempt(result);
+        router.replace({ pathname: '/result', params: { attemptId: result.attemptId } });
+      } else {
+        const result = await submitQuizAttempt(quiz.id, submittedAnswers, attemptKeyRef.current);
+        router.replace({ pathname: '/result', params: { result: JSON.stringify({ ...result, quizTitle: quiz.title }) } });
+      }
     } catch (error) {
-      Alert.alert(t("Não foi possível enviar"), t('retryAttempt', { message: error.message }));
+      if (isGuest) Alert.alert(t('saveFailed'), t('guestStorageRetry'));
+      else Alert.alert(t('Não foi possível enviar'), t('retryAttempt', { message: error.message }));
     } finally {
       submittingRef.current = false; setIsSubmittingAttempt(false);
     }
@@ -141,11 +153,13 @@ function QuizRound({ requestedQuizId, isTimed }) {
   if (isLoadingQuiz) return <ScreenContainer><View style={styles.center}><ActivityIndicator color={colors.accent} /><Text style={textStyles.body}>Preparando a partida…</Text></View></ScreenContainer>;
   if (quizError || !quiz || !question) return <ScreenContainer><View style={styles.center}>
     <Text style={textStyles.title}>{t("Quiz indisponível")}</Text><Text style={textStyles.body}>{quizError || t("Não há perguntas disponíveis.")}</Text>
-    <ActionButton label={t("Tentar novamente")} onPress={remote.refresh} />
+    {!isGuest ? <ActionButton label={t("Tentar novamente")} onPress={remote.refresh} /> : null}
     <ActionButton label={t("Voltar ao início")} onPress={() => router.replace('/home')} />
   </View></ScreenContainer>;
 
-  const label = isSubmittingAttempt ? 'Enviando resultado…' : !isConfirmed ? t("Confirmar resposta") : lastQuestion ? t("Ver resultado") : t("Próxima pergunta");
+  const label = isSubmittingAttempt ? t(isGuest ? 'guestSaving' : 'Enviando resultado.') : !isConfirmed ? t("Confirmar resposta") : lastQuestion ? t("Ver resultado") : t("Próxima pergunta");
+  const correctOption = question.options.find((option) => option.id === question.correctOptionId);
+  const correctChoice = question.options[selectedIndex]?.id === correctOption?.id;
   return <>
     <Stack.Screen options={{ gestureEnabled: false }} />
     <ScreenContainer scrollable={false} padded={false}>
@@ -160,7 +174,7 @@ function QuizRound({ requestedQuizId, isTimed }) {
       <ScrollView ref={scrollRef} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <AnimatedEntrance key={question.id}>
         {questionIndex === 0 ? <QuizCover quiz={quiz} height={150} /> : null}
-        {question.contentLanguage !== locale ? <Text style={styles.hint}>{t('contentFallback')}</Text> : null}
+        {!isGuest && question.contentLanguage !== locale ? <Text style={styles.hint}>{t('contentFallback')}</Text> : null}
         <QuestionImage key={`${question.id}-${question.imageUrl}`} uri={question.imageUrl} description={question.imageAltText} />
         <Text style={styles.question} accessibilityRole="header">{question.text}</Text>
         <Text style={styles.hint}>{isConfirmed ? t("Sua escolha foi encerrada") : t("Escolha uma alternativa")}</Text>
@@ -178,8 +192,8 @@ function QuizRound({ requestedQuizId, isTimed }) {
           })}
         </View>
         {isConfirmed ? <View style={styles.feedback} accessibilityLiveRegion="polite">
-          <Text style={styles.feedbackTitle}>{timedOut ? t("O tempo acabou") : t("Resposta confirmada")}</Text>
-          <Text style={styles.feedbackBody}>{timedOut ? t("Esta pergunta ficará sem resposta. Continue para a próxima etapa.") : t("Seu resultado será corrigido pela API ao terminar a partida.")}</Text>
+          <Text style={styles.feedbackTitle}>{timedOut ? t('O tempo acabou') : isGuest ? t(correctChoice ? 'guestCorrect' : 'guestIncorrect') : t('Resposta confirmada')}</Text>
+          <Text style={styles.feedbackBody}>{isGuest ? t('guestAnswer', { answer: correctOption?.text }) : timedOut ? t('Esta pergunta ficará sem resposta. Continue para a próxima etapa.') : t('Seu resultado será corrigido pela API ao terminar a partida.')}</Text>
         </View> : null}
       </AnimatedEntrance>
       </ScrollView>

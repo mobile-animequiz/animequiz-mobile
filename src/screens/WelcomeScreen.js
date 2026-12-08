@@ -1,5 +1,6 @@
 import useI18n from '../hooks/useI18n';
 import { t } from '../i18n/runtime';
+import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 
@@ -15,9 +16,24 @@ import { colors, textStyles } from '../styles/theme';
 export default function WelcomeScreen() {
   useI18n();
   const router = useRouter();
-  const { sessionError, retryRestore } = useAuth();
+  const { sessionError, retryRestore, enterGuest, isGuest } = useAuth();
   const { loadingProvider, signIn } = useSocialSignIn();
-  const isBusy = loadingProvider !== null;
+  const [entering, setEntering] = useState(false);
+  const [entryError, setEntryError] = useState(false);
+  const isBusy = entering || loadingProvider !== null;
+
+  async function openGuestCatalog() {
+    setEntering(true);
+    setEntryError(false);
+    try {
+      if (!isGuest) await enterGuest();
+      router.replace(isGuest ? '/home' : '/');
+    } catch {
+      setEntryError(true);
+    } finally {
+      setEntering(false);
+    }
+  }
 
   const buttons = [
     {
@@ -46,6 +62,11 @@ export default function WelcomeScreen() {
           {sessionError ? <View style={{ gap: 12, marginVertical: 16 }}><Text style={textStyles.error}>{sessionError}</Text><AppButton title={t('Tentar novamente')} onPress={retryRestore} /></View> : null}
 
           <Text style={styles.slogan}>{t("Ready to test your anime knowledge?")}</Text>
+          <View style={styles.guest}>
+            <AppButton title={t(isGuest ? 'guestBack' : 'guestPlay')} onPress={openGuestCatalog} isLoading={entering} disabled={isBusy} />
+            <Text style={styles.guestHint}>{t('guestEntryHint')}</Text>
+            {entryError ? <Text accessibilityRole="alert" style={textStyles.error}>{t('guestStorageRetry')}</Text> : null}
+          </View>
 
           <View style={styles.legal}>
             <LegalText />
@@ -104,6 +125,8 @@ const styles = StyleSheet.create({
   legal: {
     marginTop: 5.5,
   },
+  guest: { alignSelf: 'stretch', gap: 8, marginTop: 18 },
+  guestHint: { ...textStyles.caption, textAlign: 'center' },
   pills: {
     alignSelf: 'stretch',
     marginTop: 28,

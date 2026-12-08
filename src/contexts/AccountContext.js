@@ -3,6 +3,8 @@ import { AppState } from 'react-native';
 import { getLocales } from 'expo-localization';
 import * as preferenceStorage from '../services/preferenceStorage';
 import { useAuth } from './AuthContext';
+import { useGuest } from './GuestContext';
+import { guestCatalog } from '../data/guestQuizzes';
 import * as account from '../services/accountService';
 import useI18n from '../hooks/useI18n';
 import { setLocale } from '../i18n/runtime';
@@ -17,7 +19,8 @@ function applyLocale(preference) {
   setLocale(language === 'en' ? 'en' : 'pt-BR');
 }
 export function AccountProvider({ children }) {
-  const { user, token } = useAuth();
+  const { user, token, isGuest } = useAuth();
+  const guest = useGuest();
   const { locale } = useI18n();
   const owner = token && user?.id ? String(user.id) : null;
   const [resource, setResource] = useState(null);
@@ -36,8 +39,8 @@ export function AccountProvider({ children }) {
   }, []);
   useEffect(() => { activeOwner.current = owner; return () => { activeOwner.current = null; }; }, [owner]);
   const current = resource?.owner === owner ? resource : null;
-  const settings = current?.settings ?? defaults;
-  const favorites = current?.favorites ?? [];
+  const settings = isGuest ? { ...defaults, ...guest.settings } : (current?.settings ?? defaults);
+  const favorites = isGuest ? guestCatalog.filter((quiz) => guest.favoriteIds.includes(quiz.id)) : (current?.favorites ?? []);
   const refresh = useCallback(() => {
     if (!owner) return Promise.resolve();
     if (mutations.current.has(owner)) return Promise.resolve();
@@ -58,7 +61,7 @@ export function AccountProvider({ children }) {
     });
   }, [owner, nextRevision, locale]);
   useEffect(() => {
-    if (!owner) { applyLocale('pt-BR'); return undefined; }
+    if (!owner) return undefined;
     let active = true;
     preferenceStorage.getItemAsync(cacheKey(owner)).then((saved) => {
       if (!active || !saved) return;
@@ -111,10 +114,11 @@ export function AccountProvider({ children }) {
   }
   const colors = useMemo(() => getPersonalColors(settings.theme, settings.accent), [settings.theme, settings.accent]);
   const gradient = settings.theme !== 'midnight' ? { colors: [colors.backgroundTop, colors.backgroundBottom], locations: [0, 1] } : officialGradient;
-  return <Context.Provider value={{ settings, favorites, favoritesBusy, favoritesError: current?.favoritesError ?? null, busy, error, refresh, colors, gradient, loading: Boolean(owner && !current?.ready && !error),
-    update: (data) => mutate(() => account.updateAccountSettings(data, { headers: { Authorization: 'Bearer ' + token } })),
+  return <Context.Provider value={{ settings, favorites, favoritesBusy, favoritesError: current?.favoritesError ?? null, busy, error: isGuest ? null : error, refresh, colors, gradient, loading: Boolean(owner && !current?.ready && !error),
+    update: isGuest ? guest.updateSettings : (data) => mutate(() => account.updateAccountSettings(data, { headers: { Authorization: 'Bearer ' + token } })),
     uploadPhoto: (asset) => mutate(() => account.uploadAvatar(asset, { headers: { Authorization: 'Bearer ' + token } })),
-    removePhoto: () => mutate(() => account.deleteAvatar({ headers: { Authorization: 'Bearer ' + token } })), toggleFavorite,
+    removePhoto: () => mutate(() => account.deleteAvatar({ headers: { Authorization: 'Bearer ' + token } })),
+    toggleFavorite: isGuest ? (quiz) => guest.toggleFavorite(quiz.id) : toggleFavorite,
   }}>{children}</Context.Provider>;
 }
 export function useAccount() { const value = useContext(Context); if (!value) throw new Error('AccountProvider ausente'); return value; }

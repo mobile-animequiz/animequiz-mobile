@@ -4,10 +4,11 @@ import { StatusBar } from 'expo-status-bar';
 import { colors } from '../styles/theme';
 import { AuthProvider, useAuth } from '../contexts/AuthContext';
 import { AccountProvider } from '../contexts/AccountContext';
+import { GuestProvider } from '../contexts/GuestContext';
 import useReducedMotion from '../hooks/useReducedMotion';
 
 function AppStack() {
-  const { isReady, isAuthenticated } = useAuth();
+  const { isReady, isAuthenticated, isGuest } = useAuth();
   const reducedMotion = useReducedMotion();
 
   return (
@@ -27,12 +28,15 @@ function AppStack() {
           <Stack.Screen name="create-account" />
           <Stack.Screen name="reset-password" />
         </Stack.Protected>
-        <Stack.Protected guard={isReady && isAuthenticated}>
+        <Stack.Protected guard={isReady && (isAuthenticated || isGuest)}>
           <Stack.Screen name="home" options={{ animation: reducedMotion ? 'none' : 'fade', gestureEnabled: false }} />
           <Stack.Screen name="profile" />
           <Stack.Screen name="favorites" />
           <Stack.Screen name="quiz" />
           <Stack.Screen name="result" />
+        </Stack.Protected>
+        <Stack.Protected guard={isReady && isGuest}>
+          <Stack.Screen name="history" />
         </Stack.Protected>
       </Stack>
     </>
@@ -41,10 +45,12 @@ function AppStack() {
 
 export default function RootLayout() {
   return (
-    <AuthProvider>
-      <AccountProvider>
-        <AppStack />
-      </AccountProvider>
-    </AuthProvider>
+    <GuestProvider>
+      <AuthProvider>
+        <AccountProvider>
+          <AppStack />
+        </AccountProvider>
+      </AuthProvider>
+    </GuestProvider>
   );
 }

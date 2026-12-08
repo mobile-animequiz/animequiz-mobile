@@ -5,6 +5,7 @@ import { useCallback, useMemo } from 'react';
 
 import useRemoteResource from './useRemoteResource';
 import { useAuth } from '../contexts/AuthContext';
+import { useGuest } from '../contexts/GuestContext';
 import { getProfileByUserId } from '../services/profileService';
 import { getLevelProgress } from '../utils/progress';
 
@@ -42,12 +43,13 @@ function normalizeProfile(user, profile) {
 }
 
 export default function useProfileData() {
-  const { user } = useAuth();
+  const { user, isGuest } = useAuth();
+  const { stats } = useGuest();
   const { settings } = useAccount();
   const userId = user?.id;
   const load = useCallback(() => userId ? getProfileByUserId(userId) : Promise.reject(new Error(t('A API não retornou o identificador do usuário.'))), [userId]);
-  const resource = useRemoteResource(user?.id, load);
-  const profile = useMemo(() => ({ ...normalizeProfile(user, resource.data), name: getDisplayName(user, settings) || t('Jogador') }), [user, resource.data, settings]);
+  const resource = useRemoteResource(user?.id, load, !isGuest);
+  const profile = useMemo(() => ({ ...normalizeProfile(user, isGuest ? stats : resource.data), name: getDisplayName(user, settings) || t(isGuest ? 'guestName' : 'Jogador') }), [user, isGuest, stats, resource.data, settings]);
   const progress = getLevelProgress(profile);
   const hitRate = profile.totalAnswers === 0 ? 0 : Math.round(profile.correctAnswers / profile.totalAnswers * 100);
   return { profile, progress, hitRate, isLoading: resource.loading, error: resource.error, refresh: resource.refresh };

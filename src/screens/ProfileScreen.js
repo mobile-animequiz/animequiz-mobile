@@ -22,7 +22,7 @@ import { getAppearanceChoices } from '../utils/accountPreferences';
 export default function ProfileScreen() {
   const router = useRouter();
   const { t } = useI18n();
-  const { user, signOut } = useAuth();
+  const { user, signOut, isGuest, enterGuest } = useAuth();
   const account = useAccount();
   const { settings, colors, busy, loading, error, refresh } = account;
   const blocked = busy || loading || Boolean(error);
@@ -71,6 +71,10 @@ export default function ProfileScreen() {
     try { await signOut(); router.replace('/welcome'); }
     catch (failure) { Alert.alert(t('Não foi possível sair'), failure.message); }
   }
+  async function switchToGuest() {
+    try { await enterGuest(); router.replace('/'); }
+    catch { setMessage('guestStorageRetry'); }
+  }
   function confirmLogout() {
     Alert.alert(t('Sair da conta?'), t('Você precisará entrar novamente para jogar.'), [
       { text: t('Cancelar'), style: 'cancel' }, { text: t('Sair'), style: 'destructive', onPress: logout },
@@ -83,10 +87,10 @@ export default function ProfileScreen() {
       {error ? <><Text style={textStyles.error}>{error}</Text><AppButton title={t('Tentar novamente')} onPress={refresh} /></> : null}
       <View style={{ alignItems: 'center', gap: 12 }}>
         <AccountAvatar size={88} />
-        <Text style={textStyles.title}>{getDisplayName(user, settings) || t('Jogador')}</Text>
-        <Text style={textStyles.caption}>{user?.email}</Text>
+        <Text style={textStyles.title}>{profile.name}</Text>
+        <Text style={textStyles.caption}>{isGuest ? t('guestMode') : user?.email}</Text>
       </View>
-      <AppButton title={t('choosePhoto')} onPress={choosePhoto} isLoading={photoBusy} disabled={blocked} />
+      {!isGuest ? <AppButton title={t('choosePhoto')} onPress={choosePhoto} isLoading={photoBusy} disabled={blocked} /> : null}
       {settings.hasAvatar ? <AppButton title={t('removePhoto')} onPress={removePhoto} isLoading={photoBusy} disabled={blocked || photoBusy} /> : null}
       <NameEditor key={String(user?.id) + ':' + settings.displayName} initial={getDisplayName(user, settings)} onSave={account.update} disabled={blocked} onSaved={() => setMessage('profileSaved')} />
       {message ? <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={[textStyles.body, { color: colors.difficultyEasy }]}>{t(message)}</Text> : null}
@@ -97,14 +101,18 @@ export default function ProfileScreen() {
         {statsError ? <Text style={textStyles.error}>{statsError}</Text> : null}
       </View>
       <AppButton title={t('myFavorites')} onPress={() => router.push('/favorites')} />
+      {isGuest ? <AppButton title={t('guestHistory')} onPress={() => router.push('/history')} /> : null}
       <Text style={textStyles.heading}>{t('appearance')}</Text>
       <Text style={textStyles.caption}>{t('personalAppearance')}</Text>
       <ChoiceRow label={t('theme')} value={settings.theme} options={getAppearanceChoices('theme')} disabled={blocked} onChange={(theme) => account.update({ theme })} />
       <ChoiceRow label={t('accent')} value={settings.accent} options={getAppearanceChoices('accent')} disabled={blocked} onChange={(accent) => account.update({ accent })} />
       <ChoiceRow label={t('language')} value={settings.locale} options={[['pt-BR', 'Português (Brasil)'], ['en', 'English'], ['device', t('deviceLanguage')]]} disabled={blocked} onChange={(locale) => account.update({ locale })} />
-      <Text style={textStyles.caption}>{t('questionLanguage')}</Text>
-      <AppButton title={t(settings.googleLinked ? 'googleLinked' : 'linkGoogle')} onPress={linkGoogle} isLoading={googleBusy} disabled={settings.googleLinked || blocked} />
-      <AppButton title={t('Sair da conta')} onPress={confirmLogout} />
+      <Text style={textStyles.caption}>{t(isGuest ? 'guestQuestionLanguage' : 'questionLanguage')}</Text>
+      {isGuest ? <AppButton title={t('guestOnline')} onPress={() => router.push('/welcome')} /> : <>
+        <AppButton title={t(settings.googleLinked ? 'googleLinked' : 'linkGoogle')} onPress={linkGoogle} isLoading={googleBusy} disabled={settings.googleLinked || blocked} />
+        <AppButton title={t('guestPlay')} onPress={switchToGuest} />
+        <AppButton title={t('Sair da conta')} onPress={confirmLogout} />
+      </>}
     </AnimatedEntrance>
   </ScreenContainer>;
 }
