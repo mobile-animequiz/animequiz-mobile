@@ -1,69 +1,70 @@
-# AnimeQuiz Mobile 1.2.0
+# AnimeQuiz Mobile
 
-Aplicativo Expo SDK 57 / React Native 0.86 com Expo Router para jogar quizzes da API Java. Esta revisão fixa o contrato **V2** internamente, sem seletor de versão para o jogador.
+Jogo de perguntas sobre anime para Android, iOS e web. O modo visitante funciona sem internet e sem cadastro. A conta online usa a API Java V2 para carregar o catálogo, corrigir as partidas e guardar os dados da conta.
 
-Leia o [guia da entrega](docs/ENTREGA_V2.md) e as [três propostas de ícone](docs/ICON_CONCEPTS.md). O ícone atual foi preservado, aguardando aprovação. Documentos antigos descrevem etapas anteriores e não substituem este guia.
+## Telas
 
-## Instalação e desenvolvimento
+Capturas do APK rodando em um emulador Android em modo avião.
 
-Na pasta deste repositório, execute separadamente:
+| Boas-vindas | Catálogo offline | Partida | Resultado | Histórico |
+| --- | --- | --- | --- | --- |
+| <img src="docs/screenshots/01-boas-vindas.png" width="155" alt="Tela inicial com acesso como visitante"> | <img src="docs/screenshots/02-catalogo.png" width="155" alt="Catálogo offline de quizzes"> | <img src="docs/screenshots/03-partida.png" width="155" alt="Pergunta de One Piece com alternativas e cronômetro"> | <img src="docs/screenshots/04-resultado.png" width="155" alt="Resultado de 50 pontos salvo no dispositivo"> | <img src="docs/screenshots/05-historico.png" width="155" alt="Histórico de partidas no dispositivo"> |
 
-```powershell
-npm.cmd ci
-npm.cmd run start:go
+## Como jogar
+
+- **Visitante.** Toque em **Jogar como visitante** na tela inicial. Há 15 perguntas em português distribuídas entre One Piece, Naruto e Kaguya-sama. Cada quiz tem cinco perguntas, cronômetro por dificuldade e correção local. Nome, preferências de aparência e idioma da interface, favoritos, pontuação e histórico ficam no aparelho.
+- **Conta online.** Oferece cadastro, login, recuperação de senha, perfil com foto, favoritos e catálogo da API Java com suporte a português e inglês. A API calcula a pontuação oficial. A opção Google requer um binário nativo e OAuth configurado.
+
+## Tecnologias e requisitos acadêmicos
+
+| Requisito | Onde aparece |
+| --- | --- |
+| React Native 0.86 e Expo SDK 57 | Aplicativo mobile com componentes React Native e build Android pelo Expo EAS. |
+| Componentização e props | `QuizCard`, `TextField`, `AppButton` e `HistoryEntry` recebem dados e ações das telas. |
+| `StyleSheet` e Flexbox | Organização de telas, cartões, filtros e alternativas. |
+| `useState` e `useEffect` | Seleção de respostas, formulários, cronômetro e recuperação do estado local. |
+| Expo Router com parâmetros | Catálogo passa `quizId` à partida, que passa a referência da tentativa ao resultado. |
+| `FlatList` | Catálogo, favoritos e histórico. |
+| Formulários com validação | Nome de visitante, cadastro, login e recuperação de senha. |
+| Persistência local | AsyncStorage para os dados do visitante e SecureStore para a sessão online no app nativo. |
+| Ícones e assets | Marca, ícone adaptativo, splash, ícones PNG e capas locais. |
+
+## Instalação
+
+Para testar no Android, baixe o APK, abra o arquivo e instale o app. No emulador ou em um dispositivo conectado com depuração USB, também é possível executar `adb install AnimeQuiz-Mobile-1.2.0.apk`. [Baixar APK 1.2.0](https://expo.dev/artifacts/eas/0b1vNFJ31o2guke1EtqU6_kytl1gd144p8b-ghrDgCY.apk) · [Build no Expo EAS](https://expo.dev/accounts/sn6-team/projects/mobile-animequiz/builds/df48b445-fa2e-40e7-a763-a037fa23aac6)
+
+Para desenvolver, use Node.js 22.13 ou superior e npm. Na raiz do repositório, instale as dependências e inicie o projeto.
+
+```sh
+npm ci
+npm run start:go
 ```
 
-O lockfile está versionado. Não é necessário executar `expo install --fix` nem `npm audit fix --force` para iniciar. `npm start expo` é incorreto: o argumento extra é interpretado como uma pasta.
+Abra o projeto no Expo Go compatível com o SDK 57 ou pressione `a` para abrir no emulador Android. Para a versão web, execute `npm run web`.
 
-## Configurar a API
+A URL pública da API é a configuração padrão. Para usar outro servidor, copie `.env.example` para `.env.local` e defina `EXPO_PUBLIC_API_URL` com a origem do servidor, sem acrescentar caminhos de endpoints. O modo visitante funciona sem configuração de API.
 
-Copie `.env.example` para `.env.local` se precisar substituir a origem:
+## Verificação e build
 
-```dotenv
-EXPO_PUBLIC_API_URL=https://animequiz-api-wst8.onrender.com
+```sh
+npm run lint -- --no-cache
+npm run typecheck
+npm test
+npm run check:apk -- --config-only
+npm run check:final
 ```
 
-Use a origem sem `/api/v2` ou `/quizzes`. O app envia `X-API-Version: 2`; variáveis antigas de versão são ignoradas. Publique a API desta revisão antes de testar capas e traduções no servidor público.
+`npm run check:final` consulta o servidor público e valida a documentação do contrato V2. Os testes automatizados cobrem a correção local, expiração do cronômetro, persistência, repetição de tentativas e integração HTTP com respostas simuladas.
 
-No emulador Android, `http://10.0.2.2:8080` acessa o computador. No celular físico com Expo Go, use o IP do computador na mesma rede. `localhost` no celular aponta para o próprio celular. Um APK distribuído deve usar HTTPS público. Nunca coloque segredos em `EXPO_PUBLIC_*`.
+Na entrega, os 40 testes, o lint, o typecheck e as exportações Android e web foram concluídos com sucesso.
 
-## Recursos
+No APK assinado, o teste no emulador Android começou pela primeira abertura em modo avião. A partida de One Piece terminou com 5 acertos e 50 pontos. Após encerrar e reabrir o aplicativo, o nome editado, o XP, o favorito e o histórico continuaram disponíveis.
 
-| Recurso | Comportamento |
-|---|---|
-| Sessão | JWT no SecureStore nativo; dados privados exigem autenticação. |
-| Nome | Personalizado/cadastrado tem prioridade; sem nome real, usa o primeiro trecho do e-mail com inicial maiúscula. |
-| Foto | Galeria, recorte/conversão, multipart Expo File, leitura autenticada, atualização de cache e remoção persistida. |
-| Preferências | Nome, idioma, tema e destaque salvos por conta na API. |
-| Idioma | Português, inglês ou dispositivo; catálogo, perguntas, alternativas e feedback acompanham a seleção. Conteúdo personalizado sem tradução completa volta a português. |
-| Aparência | Quatro temas escuros e seis destaques com contraste verificado. |
-| Capas | PNGs originais da API ou URL HTTPS definida pelo ADMIN; falha não bloqueia o quiz. |
-| Dificuldade | Fácil 30 s, médio 20 s, difícil 12 s; relógio atualizado ao voltar do segundo plano. |
-| Pontuação | API corrige por IDs; 10/20/30 por acerto; XP considera o melhor resultado de cada quiz. |
-| Favoritos | Persistidos por conta; falha de favoritos não impede carregar o perfil. |
-| Google | SDK sob demanda; exige binário nativo e OAuth configurado. Expo Go não oferece esse módulo. |
+Para gerar outro APK com o perfil `final`, use uma conta Expo com acesso ao projeto.
 
-O cronômetro é uma regra de interface, sem fiscalização de tempo no servidor ou bônus de velocidade. Rodada sem respostas não gera score. O catálogo inicial contém oito quizzes com 16 perguntas cada, em português e inglês.
-
-## Verificar
-
-```powershell
-npm.cmd run lint -- --no-cache
-npm.cmd test
-npm.cmd run typecheck
-node scripts/check-apk.cjs --config-only
+```sh
+npm run expo:login
+npm run build:apk:final
 ```
 
-Esta revisão passou nos **36 testes**, lint, TypeScript e exportação web. O guia detalha a verificação integrada e as etapas que dependem do deploy e dos celulares.
-
-## Gerar APK
-
-Após publicar e testar a API compatível, entre na conta Expo com acesso ao projeto existente:
-
-```powershell
-npm.cmd run expo:login
-npm.cmd run expo:whoami
-npm.cmd run build:apk:final
-```
-
-O perfil `final` gera APK interno e incrementa o versionCode remoto. Projeto, pacote Android e assinatura existentes foram preservados. O EAS informa o link de download ao concluir. Não foi gerado um APK novo nesta revisão; o novo ícone ainda depende de aprovação. Alterações de ícone exigem reconstruir e reinstalar o APK.
+Este projeto contou com o auxílio de inteligência artificial durante seu desenvolvimento.
