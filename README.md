@@ -4,7 +4,7 @@ Jogo de perguntas sobre anime para Android, iOS e web. O modo visitante funciona
 
 ## Telas
 
-Capturas do APK rodando em um emulador Android em modo avião.
+Capturas do APK rodando em um emulador Android.
 
 | Boas-vindas | Catálogo offline | Partida | Resultado | Histórico |
 | --- | --- | --- | --- | --- |
@@ -67,4 +67,4 @@ npm run expo:login
 npm run build:apk:final
 ```
 
-Este projeto contou com o auxílio de inteligência artificial durante seu desenvolvimento.
+Este projeto contou com o auxílio de inteligência artificial durante seu desenvolvimento. <h1> CODEX </h1>
